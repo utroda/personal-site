@@ -8,7 +8,18 @@
     "preview": "nuxt preview"
   },
   "dependencies": {
-    "@nuxt/content": "^2.12.0",
-    "nuxt": "^3.10.3"
+    "@nuxt/content": "^3.17.0",
+    "@vueuse/core": "^15.1.0",
+    "mermaid": "^11.17.2",
+    "nuxt": "^4.7.0"
+  },
+  "devDependencies": {
+    "@nuxt/fonts": "^1.2.1"
+  },
+  "volta": {
+    "node": "26.13.1"
+  },
+  "engines": {
+    "node": ">=26.0.0"
   }
 }

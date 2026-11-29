@@ -1,0 +1,77 @@
+/* outwest.dev 2027 design tokens.
+   Fonts: Inter (body), Space Grotesk (headings), JetBrains Mono (meta, code).
+   Self-hosted by @nuxt/fonts (see nuxt.config.ts). */
+
+:root {
+  --ow-ground: #F5F6F3;   /* page background */
+  --ow-surface: #FFFFFF;  /* cards, demo frames */
+  --ow-ink: #16211D;      /* body text, code block background */
+  --ow-muted: #55625C;    /* secondary text, ~6:1 on ground */
+  --ow-line: #DDE2DE;     /* hairlines, borders */
+  --ow-accent: #1E6B52;   /* pine: links, primary accent */
+  --ow-accent-soft: #E6EEE9;
+  --ow-sunset: #C2531F;   /* use sparingly */
+  --ow-sunset-soft: #FBEDE5;
+
+  --ow-font-body: Inter, system-ui, sans-serif;
+  --ow-font-display: 'Space Grotesk', Inter, sans-serif;
+  --ow-font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  --ow-column: 680px;     /* page measure, shared by every page */
+  --ow-radius: 12px;
+}
+
+/* Reset */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+ul,
+ol {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+img,
+picture,
+svg,
+canvas {
+  display: block;
+  max-inline-size: 100%;
+  block-size: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Base */
+html { background: var(--ow-ground); color: var(--ow-ink); }
+body {
+  margin: 0;
+  font: 16px/1.6 var(--ow-font-body);
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--ow-accent); }
+a:hover { color: var(--ow-ink); }
+:focus-visible { outline: 2px solid var(--ow-accent); outline-offset: 3px; border-radius: 2px; }
+
+/* Single-column page shell (home, writing, about). */
+.ow-page { max-width: var(--ow-column); margin: 0 auto; padding: 0 24px; }

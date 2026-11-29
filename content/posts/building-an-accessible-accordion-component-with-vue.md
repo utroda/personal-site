@@ -1,33 +1,37 @@
 ---
 title: "Building an accessible accordion component with Vue (Part 1)"
-description: "Let's build an accessible accordion componet with Vue.js and meet the spec for W3C."
+description: "Let's build an accessible accordion component with Vue.js and meet the spec for W3C."
 publishDate: 2024-02-22
-tags: ["Vue", "Accessiblity", "Component"]
+updatedDate: 2026-11-28
+tags: ["Vue", "Accessibility", "Component"]
 ---
-Accordions are a common UI pattern used to manage content in a collapsible and expandable manner. They are especially useful when dealing with a large amount of information that needs to be organized and presented in a structured way. However, when implementing accordions, it's crucial to ensure accessibility for all users, including those who rely on assistive technologies like screen readers or keyboard navigation. In this blog post, we'll walk through the process of creating an accessible-friendly accordion component using Vue 3, along with writing unit tests to verify its functionality in Part 2.
+
+Accordions are a common UI pattern used to manage content in a collapsible and expandable manner. They are especially useful when dealing with a large amount of information that needs to be organized and presented in a structured way. However, when implementing accordions, it's crucial to ensure accessibility for all users, including those who rely on assistive technologies like screen readers or keyboard navigation. In this blog post, we'll walk through the process of creating an accessible accordion component using Vue 3, and in [Part 2](/posts/unit-testing-vue3-accordion-component) we'll write unit tests to verify its functionality.
 
 ## Gather Requirements
 
 Before we begin, it's essential to gather some information about the accessibility (a11y) requirements for an Accordion component. Fortunately, [w3.org](https://www.w3.org/WAI/ARIA/apg/patterns/accordion/) provides valuable insights for us. After reviewing the Accordion Pattern guidelines, we can summarize the following key points:
 
-#### Accordions have two primary sections
+### Accordions have two primary sections
+
 - **Accordion Header:** Label for or thumbnail representing a section of content that also serves as a control for showing, and in some implementations, hiding the section of content.
 - **Accordion Panel:** Section of content associated with an accordion header.
 
-#### A11y Requirements:
+### A11y Requirements
 
 Looking at the keyboard interactions required we will need to support the following movements:
 
-- `Enter` or `Space` will expand the content (panel) could also close the content
-- `Tab` Moves focus between Headers
+- `Enter` or `Space` will expand the content (panel) and can also close it
+- `Tab` moves focus to the next focusable element, including the headers
 - `Down Arrow` (optional) - Moves focus to the next header
-- `Up Arrow` (optional) - Moves focus to the prev header
+- `Up Arrow` (optional) - Moves focus to the previous header
 - `Home` (optional) - Moves focus to the first header
 - `End` (optional) - Moves focus to the last header
 
-We will also need to support the following Aria Properties:
+We will also need to support the following ARIA properties:
 
-- `aria-expanded` - toggle true/false depending on the state of the panel (open/closed)
+- `aria-expanded` - set on the button, true/false depending on the state of the panel (open/closed)
+- `aria-controls` - set on the button to refer to the panel it shows and hides
 - `aria-labelledby` - set on the panel to refer to the button that controls display of the panel
 - `role=region` - set on the panel to show panel as a container
 
@@ -38,149 +42,20 @@ At this point, I would like to bring attention to the fact that W3 doesn't recom
 > - The element or the element's ancestor is hidden with display: none
 > - The element or the element's ancestor is hidden with visibility: hidden
 
-You can also view the example directly from the [W3C](https://www.w3.org/WAI/ARIA/apg/patterns/accordion/examples/accordion/#sc1_label) and notice the use of the `hidden` attribute over `aria-hidden` when using CSS (`display:none;`) directly to control the visibility.
+You can also view the example directly from the [W3C](https://www.w3.org/WAI/ARIA/apg/patterns/accordion/examples/accordion/#sc1_label) and notice it uses the `hidden` attribute to hide closed panels, not `aria-hidden`. We'll do the same.
 
 ## The Component
 
-When building a component, I usually prefer to begin by defining the API that developers would utilize to configure the component. This practice enables me to identify any potential shortcomings early in the development process. For instance, in our accordion component, the presence of multiple sections is essential for accommodating various options. While one approach could entail creating two distinct components, such as AccordionGroup and Accordion, promoting composition over props, it inevitably increases the required understanding and documentation regarding the relationship between the components. However, with Vue and named slots, we can achieve the same objective of composition over props, effectively leveraging both strategies concurrently.
+When building a component, I usually prefer to begin by defining the API that developers would utilize to configure the component. This practice enables me to identify any potential shortcomings early in the development process.
 
-#### Define Props and Refs
+For an accordion, one option is two components, an `AccordionGroup` and an `Accordion`, which favors composition over props. The cost is that every consumer has to learn how the two relate, and we have to document it. Instead, I prefer one component that takes an array of sections and exposes a named slot for each heading and panel. Simple sections stay a one-liner, and complex sections still get full control over their markup.
 
-We will be using the Vue 3 Composition API via the `<script setup>` tag for the following code.
+### Define Props and State
 
-```js
-  /**
-   * Structure of our section object.
-   *
-   * @typedef {Object} SectionProps
-   * @property {string} slug
-   * @property {string} heading
-   * @property {string} content
-  */
-
-  const props = defineProps({
-    sections: { type: Array, required: true },
-    headingAs: { type: String, default: 'h3' },
-    initialOpen: { type: String },
-  });
-
-  const accordionGroupEl = ref(null)
-  const buttonArray = ref([])
-  const currentFocusedIndex = ref(0)
-  const currentExpandedIndex = ref(-1)
-```
-
-So far we have defined the props our component will use. Lets go over these a bit:
-
-- **sections** - An `array` of `objects` which define our accordion sections.
-- **headingAs** - An optional prop that defines the html element used for our heading.
-- **initialOpen** - An optional prop that open a panel on initial rendering.
-
-Next lets talk about the reactive properties we defined as these will help us maintain the state of our accordion:
-
-- **accordionGroupEl** - This is a `ref` link to the root `el` of our component.
-- **buttonArray** - This will end up being a `NodeList` of our buttons.
-- **currentFocusedIndex** - Keep track of focus
-- **currentExpandedIndex** - Keep track of what panel is open
-
-#### Markup
-
-```html
-  <div
-    class="accordion-group"
-    ref="accordionGroupEl"
-    data-test-id="accordion-group"
-  >
-    <div
-      class="accordion"
-      v-for="(section, index) in sections"
-      :key="section.slug"
-    >
-      <component
-        class="accordion-heading"
-        :is="headingAs"
-      >
-        <button
-          class="accordion-button"
-          type="button"
-          :id="`${section.slug}-heading`"
-        >
-          <slot :name="`${section.slug}-heading`">
-            {{ section.heading }}
-          </slot>
-        </button>
-      </component>
-
-      <div
-        class="accordion-panel"
-        :id="section.slug"
-      >
-        <slot :name="`${section.slug}-content`">
-          {{ section.content }}
-        </slot>
-      </div>
-    </div>
-  </div>
-```
-The markup is pretty straightforward. We are building the accordion with a parent wrapper `accordion-group`. We are assigning this a `ref` so we can access this root level node. We also give this a `data-test-id` that we will use in our unit tests in Part 2 (Coming Soon).
-
-Next is the use of the `component` prop. We are using this here so we can change the element for our `heading`. By default, this will be an `h3`, but to maintain semantic markup, we might need to use an `h2`, `h4`, etc.
-
-In the button and accordion-panel elements, you'll notice we use named slots with the provided slug. This helps us assemble our component in a flexible way, adhering to the composition over props concept. I appreciate this approach because it offers us options. For instance, if we have simple text sections, we can set them up quickly by just using an array of objects. However, if we need more complicated layouts for each section, we can now utilize these slots. We simply use `{slug}-heading` or `{slug}-content` depending on our requirements.
-
-#### Component Logic
-
-Let's start writing some of our logic to handle the interactivity of our component. We'll begin by setting up the `onMounted` hook.
+We will be using the Vue 3 Composition API via the `<script setup>` tag for the following code. The `useId` helper needs Vue 3.5 or later.
 
 ```js
-onMounted(() => {
-  buttonArray.value = accordionGroupEl.value?.querySelectorAll('.accordion-button')
-
-  if(props.initialOpen !== undefined) {
-    const index = props.sections.findIndex(section => section.slug === props.initialOpen)
-    if(index !== -1) {
-      toggleSelectedPanel(index)
-    }
-  }
-});
-```
-In the code snippet above, we're initializing our `buttonArray` reference to contain all the elements with the class `accordion-button`. Additionally, we're checking whether the `initialOpen` prop is specified. If it is, we search for the index of the provided slug within our sections. If we find the index, we trigger the `toggleSelectedPanel` method. We'll delve into setting up this method shortly.
-
-```js
-const handleFocusIn = (event) => {
-  currentFocusedIndex.value = Array.prototype.indexOf.call(buttonArray.value, event.target);
-}
-
-const toggleSelectedPanel = (index) => {
-  currentExpandedIndex.value = currentExpandedIndex.value === index ? -1 : index;
-}
-```
-Here, we're introducing two essential functions to manage the behavior of our accordion component. The `handleFocusIn` function is responsible for tracking the currently focused button within the component, which we'll invoke using the `@focus` event handler. Following that, the `toggleSelectedPanel` method facilitates the opening and closing of panels accordingly. If the `currentExpandedIndex` is already set to the provided index, we'll close the panel by setting `currentExpandedIndex` to -1. Conversely, if the index differs, we'll expand the panel by updating `currentExpandedIndex` to the provided index. These functions are pivotal for ensuring smooth interaction and proper functionality within our accordion component.
-
-Next, we'll add some computed properties that will help us keep track of the previous and next indexes. We use `computed` here so that `prevIndex` and `nextIndex` are reactive to when we set `currentFocusedIndex` from the `handleFocusIn` method.
-
-```js
-const nextIndex = computed(() => {
-  return currentFocusedIndex.value === buttonArray.value.length - 1
-    ? 0
-    : currentFocusedIndex.value + 1
-});
-
-const prevIndex = computed(() => {
-  return currentFocusedIndex.value === 0
-    ? buttonArray.value.length - 1
-    : currentFocusedIndex.value - 1
-});
-```
-All together now, we should have a component where our `<script setup>` looks like this:
-
-```vue
-<template>
-  <!-- ... component markup -->
-</template>
-
-<script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, useId } from 'vue'
 
 const props = defineProps({
   sections: { type: Array, required: true },
@@ -188,145 +63,34 @@ const props = defineProps({
   initialOpen: { type: String },
 })
 
-const accordionGroupEl = ref(null)
-const buttonArray = ref([]) // Nodelist
-const currentFocusedIndex = ref(0)
-const currentExpandedIndex = ref(-1)
+const uid = useId()
+const headingId = (section) => `${uid}-${section.slug}-heading`
+const panelId = (section) => `${uid}-${section.slug}-panel`
 
-const nextIndex = computed(() => {
-  return currentFocusedIndex.value === buttonArray.value.length - 1
-    ? 0
-    : currentFocusedIndex.value + 1
-});
-
-const prevIndex = computed(() => {
-  return currentFocusedIndex.value === 0
-    ? buttonArray.value.length - 1
-    : currentFocusedIndex.value - 1
-});
-
-const handleFocusIn = (event) => {
-  currentFocusedIndex.value = Array.prototype.indexOf.call(buttonArray.value, event.target);
-}
-
-const toggleSelectedPanel = (index) => {
-  currentExpandedIndex.value = currentExpandedIndex.value === index ? -1 : index;
-}
-
-onMounted(() => {
-  buttonArray.value = accordionGroupEl.value?.querySelectorAll('.accordion-button')
-
-  if(props.initialOpen !== undefined) {
-    const index = props.sections.findIndex(section => section.slug === props.initialOpen)
-    if(index !== -1) {
-      toggleSelectedPanel(index)
-    }
-  }
-});
-</script>
+const buttons = []
+const expandedIndex = ref(
+  props.sections.findIndex((section) => section.slug === props.initialOpen)
+)
 ```
 
-Now that we have some of the logic worked out, let's update our markup to handle events and visibility of the panels. First, let's add the `@focus` and `@pointerup` events to the `button` element. Notice that we are using `pointerup` here to handle both click and touch events; you'll need to take note of this when we get to writing our unit tests in Part 2. For more information on `pointerup`, see the [MDN docs here](https://developer.mozilla.org/en-US/docs/Web/API/Pointer_events).
+So far we have defined the props our component will use. Let's go over these a bit:
 
-```vue ins={5-6}
-<button
-  class="accordion-button"
-  type="button"
-  :id="`${section.slug}-heading`"
-  @focus="handleFocusIn"
-  @pointerup="toggleSelectedPanel(index)"
->
-  <slot :name="`${section.slug}-heading`">
-    {{ section.heading }}
-  </slot>
-</button>
-```
+- **sections** - An `array` of `objects` with a `slug`, `heading` and `content`, which define our accordion sections.
+- **headingAs** - An optional prop that defines the HTML element used for our heading.
+- **initialOpen** - An optional prop with the slug of a panel to open on initial render.
 
-Next lets update our `accordion-panel` to use v-show:
+Next let's talk about the state:
 
-```vue ins={4}
-<div
-  class="accordion-panel"
-  :id="section.slug"
-  v-show="currentExpandedIndex === index"
->
-  <slot :name="`${section.slug}-content`">
-    {{ section.content }}
-  </slot>
-</div>
-```
+- **uid** - A unique id from Vue's `useId`. We prefix every element id with it, so two accordions on the same page can't produce duplicate ids, even if their sections share slugs. Duplicate ids would point `aria-labelledby` at the wrong button.
+- **buttons** - The button elements, in order. We'll fill this from the template, and use it to move focus.
+- **expandedIndex** - Which panel is open, or `-1` for none. We set it straight from `initialOpen`, so the right panel is open on the first render with no flash.
 
-By now, your accordion should be working, tracking the focus when tabbing into it, along with showing/hiding the panels when clicking on the buttons.
+### Markup
 
-#### Keyboard Events
-
-So back in the [a11y requirements](#a11y-requirements), we noted which keyboard events we will need to support and what should happen upon triggering these events. Let's write a method to handle these events:
-
-```js
-const handleKeyDown = (event) => {
-  if (currentFocusedIndex.value === -1) return;
-
-  const { code } = event;
-
-  switch (code) {
-    case 'Home':
-      event.preventDefault();
-      buttonArray.value[0].focus();
-      currentFocusedIndex.value = 0;
-    break;
-    case 'End':
-      event.preventDefault();
-      buttonArray.value[buttonArray.value.length - 1].focus();
-      currentFocusedIndex.value = buttonArray.value.length - 1;
-    break;
-    case 'ArrowUp':
-    case 'Up':
-      event.preventDefault();
-      buttonArray.value[prevIndex.value].focus();
-    break;
-    case 'ArrowDown':
-    case 'Down':
-      event.preventDefault();
-      buttonArray.value[nextIndex.value].focus();
-    break;
-    case 'Space':
-    case 'Enter':
-      event.preventDefault();
-      toggleSelectedPanel(currentFocusedIndex.value);
-  }
-}
-```
-
-Our `handleKeyUp` method will be responsible for handling all our keyboard events. First, we check to see if a button is currently focused within the accordion. If there isn't a focused button, we exit early. Next, we destructure the `code` from the `event`, in which our `switch` will handle the cases of which key was pressed. All of the following keys `Home`, `End`, `ArrowUp`, and `ArrowDown` adjust which button is focused in the accordion. The `Space` and `Enter` keys will trigger our `toggleSelectedPanel` method.
-
-Additionally, the function prevents the default actions for each key event. You might think we should move the `event.preventDefault()` to the root of the method or perhaps use `.prevent` on the event handler defined on the HTML element, but by doing either of these, we would break the behavior of the `Tab` and possibly other keys. This way, we only prevent the default action for the keys we are looking for.
-
-So now let's update our component markup to bind to the keyboard events:
-
-```vue ins={5}
-<button
-  class="accordion-button"
-  type="button"
-  :id="`${section.slug}-heading`"
-  @keydown="handleKeyDown"
-  @focus="handleFocusIn"
-  @pointerup="toggleSelectedPanel(index)"
->
-  <slot :name="`${section.slug}-heading`">
-    {{ section.heading }}
-  </slot>
-</button>
-```
-
-I've opted to use `keydown` rather than `keyup` in this scenario. The rationale behind this choice is to prevent inadvertent scrolling of the page when the `Home` or `End` keys are pressed. If we were to bind to `keyup`, pressing `Home` or `End` would trigger page scrolling, potentially shifting the accordion out of view while maintaining focus. By using `keydown`, we intercept these key events before the default action (scrolling) occurs, ensuring that the accordion remains in view and focused, thereby enhancing the user experience.
-
-By now we should have a fairly complete component, lets review the full markup to this point:
-
-```vue [TheAccordion.vue]
+```vue
 <template>
   <div
     class="accordion-group"
-    ref="accordionGroupEl"
     data-test-id="accordion-group"
   >
     <div
@@ -341,10 +105,8 @@ By now we should have a fairly complete component, lets review the full markup t
         <button
           class="accordion-button"
           type="button"
-          :id="`${section.slug}-heading`"
-          @keydown="handleKeyDown"
-          @focus="handleFocusIn"
-          @pointerup="toggleSelectedPanel(index)"
+          :ref="(el) => (buttons[index] = el)"
+          :id="headingId(section)"
         >
           <slot :name="`${section.slug}-heading`">
             {{ section.heading }}
@@ -354,8 +116,7 @@ By now we should have a fairly complete component, lets review the full markup t
 
       <div
         class="accordion-panel"
-        :id="section.slug"
-        v-show="currentExpandedIndex === index"
+        :id="panelId(section)"
       >
         <slot :name="`${section.slug}-content`">
           {{ section.content }}
@@ -364,101 +125,108 @@ By now we should have a fairly complete component, lets review the full markup t
     </div>
   </div>
 </template>
-
-<script setup>
-  import { ref, computed, onMounted } from 'vue'
-
-  const props = defineProps({
-    sections: { type: Array, required: true },
-    headingAs: { type: String, default: 'h3' },
-    initialOpen: { type: String },
-  })
-
-  const accordionGroupEl = ref(null)
-  const buttonArray = ref([])
-  const currentFocusedIndex = ref(0)
-  const currentExpandedIndex = ref(-1)
-
-  const nextIndex = computed(() => {
-    return currentFocusedIndex.value === buttonArray.value.length - 1
-      ? 0
-      : currentFocusedIndex.value + 1
-  });
-
-  const prevIndex = computed(() => {
-    return currentFocusedIndex.value === 0
-      ? buttonArray.value.length - 1
-      : currentFocusedIndex.value - 1
-  });
-
-  const handleFocusIn = (event) => {
-    currentFocusedIndex.value = Array.prototype.indexOf.call(buttonArray.value, event.target);
-  }
-
-  const toggleSelectedPanel = (index) => {
-    currentExpandedIndex.value = currentExpandedIndex.value === index ? -1 : index;
-  }
-
-  const handleKeyDown = (event) => {
-    if (currentFocusedIndex.value === -1) return;
-
-    const { code } = event;
-
-    switch (code) {
-      case 'Home':
-        event.preventDefault();
-        buttonArray.value[0].focus();
-        currentFocusedIndex.value = 0;
-      break;
-      case 'End':
-        event.preventDefault();
-        buttonArray.value[buttonArray.value.length - 1].focus();
-        currentFocusedIndex.value = buttonArray.value.length - 1;
-      break;
-      case 'ArrowUp':
-      case 'Up':
-        event.preventDefault();
-        buttonArray.value[prevIndex.value].focus();
-      break;
-      case 'ArrowDown':
-      case 'Down':
-        event.preventDefault();
-        buttonArray.value[nextIndex.value].focus();
-      break;
-      case 'Space':
-      case 'Enter':
-        event.preventDefault();
-        toggleSelectedPanel(currentFocusedIndex.value);
-    }
-  }
-
-  onMounted(() => {
-    buttonArray.value = accordionGroupEl.value?.querySelectorAll('.accordion-button')
-
-    if(props.initialOpen !== undefined) {
-      const index = props.sections.findIndex(section => section.slug === props.initialOpen)
-      if(index !== -1) {
-        toggleSelectedPanel(index)
-      }
-    }
-  });
-</script>
 ```
 
-#### Aria Support
+The markup is pretty straightforward. We are building the accordion with a parent wrapper `accordion-group`, and we give it a `data-test-id` that we will use in our unit tests in Part 2.
 
-Finally, we need to add the appropriate ARIA attributes to our HTML elements. For detailed information about which attributes we'll be adding and their significance, please refer to the [a11y requirements](#a11y-requirements) section. These ARIA attributes play a crucial role in ensuring accessibility for users who rely on assistive technologies, enhancing their understanding and navigation of the accordion component.
+Next is the use of the `component` element with `:is`. We are using this here so we can change the element for our `heading`. By default, this will be an `h3`, but to maintain semantic markup, we might need to use an `h2`, `h4`, etc.
 
-```html ins={5-6} ins={20-22}
- <button
+On each button we use a function `ref` to store the element at its index. Vue does support a plain `ref` on an element inside `v-for`, but it [doesn't guarantee the array is in the same order as the source](https://vuejs.org/guide/essentials/template-refs.html#refs-inside-v-for). For keyboard navigation the order is the whole point, so we set it ourselves.
+
+In the button and accordion-panel elements, you'll notice we use named slots with the provided slug. This helps us assemble our component in a flexible way, adhering to the composition over props concept. I appreciate this approach because it offers us options. For instance, if we have simple text sections, we can set them up quickly by just using an array of objects. However, if we need more complicated layouts for each section, we can now utilize these slots. We simply use `{slug}-heading` or `{slug}-content` depending on our requirements.
+
+### Opening and Closing Panels
+
+```js
+const togglePanel = (index) => {
+  expandedIndex.value = expandedIndex.value === index ? -1 : index
+}
+```
+
+If the panel at `index` is already open, we close it by setting `expandedIndex` to `-1`. Otherwise we open it, which also closes whichever panel was open before.
+
+Let's bind it to the button with `@click`, and use the `hidden` attribute to show only the open panel:
+
+```vue ins={6}
+<button
   class="accordion-button"
   type="button"
-  :id="`${section.slug}-heading`"
-  :aria-expanded="currentExpandedIndex === index"
-  :aria-controls="section.slug"
-  @keydown="handleKeyUp"
-  @focus="handleFocusIn"
-  @pointerup="toggleSelectedPanel(index)"
+  :ref="(el) => (buttons[index] = el)"
+  :id="headingId(section)"
+  @click="togglePanel(index)"
+>
+```
+
+```vue ins={4}
+<div
+  class="accordion-panel"
+  :id="panelId(section)"
+  :hidden="expandedIndex !== index"
+>
+```
+
+It's worth explaining why this is `click` and not `pointerup` or `keydown`. A native `<button>` fires `click` for a mouse click, a tap, `Enter`, `Space`, and when a screen reader activates it. Screen readers don't send pointer or key events for that last one, so a `pointerup` handler leaves those users unable to open a panel. Using `click` on a real `<button>` gets us all of those for free, and we don't need any code for the `Enter` and `Space` requirements.
+
+By now, your accordion should be working, showing and hiding the panels when you click the buttons or press `Enter` or `Space` on them.
+
+### Keyboard Events
+
+So back in the [a11y requirements](#a11y-requirements), we noted which keyboard events we will need to support. `Tab`, `Enter` and `Space` come from the browser, so we only need to handle the optional focus movement keys:
+
+```js
+const focusButton = (index) => {
+  const count = props.sections.length
+  buttons[(index + count) % count].focus()
+}
+
+const handleKeyDown = (event, index) => {
+  const targets = {
+    Home: 0,
+    End: props.sections.length - 1,
+    ArrowUp: index - 1,
+    ArrowDown: index + 1,
+  }
+  const target = targets[event.key]
+  if (target === undefined) return
+
+  event.preventDefault()
+  focusButton(target)
+}
+```
+
+The template passes in the index of the button that received the key, so we don't need to track which button has focus. We look up where focus should go for the pressed key, and do nothing for any other key. `focusButton` wraps around with the remainder operator: from the last button, `ArrowDown` moves to the first, and from the first, `ArrowUp` moves to the last.
+
+We only call `event.preventDefault()` for the keys we handle. You might think we should move it to the top of the method or use `.prevent` on the event handler, but by doing either of these, we would break `Tab`, `Enter`, `Space` and any other key. This way, we only prevent the default action for the keys we are looking for.
+
+So now let's bind it on the button:
+
+```vue ins={7}
+<button
+  class="accordion-button"
+  type="button"
+  :ref="(el) => (buttons[index] = el)"
+  :id="headingId(section)"
+  @click="togglePanel(index)"
+  @keydown="handleKeyDown($event, index)"
+>
+```
+
+I've opted to use `keydown` rather than `keyup` in this scenario. The rationale behind this choice is to prevent inadvertent scrolling of the page when the `Home`, `End` or arrow keys are pressed. If we were to bind to `keyup`, the browser would already have scrolled the page, potentially shifting the accordion out of view while maintaining focus. By using `keydown`, we intercept these key events before the default action (scrolling) occurs, ensuring that the accordion remains in view and focused.
+
+### ARIA Support
+
+Finally, we need to add the ARIA attributes from the [a11y requirements](#a11y-requirements). These play a crucial role for users who rely on assistive technologies: they announce whether each section is expanded, and link each button to the panel it controls.
+
+```vue ins={6-7} ins={20-21}
+<button
+  class="accordion-button"
+  type="button"
+  :ref="(el) => (buttons[index] = el)"
+  :id="headingId(section)"
+  :aria-expanded="expandedIndex === index"
+  :aria-controls="panelId(section)"
+  @click="togglePanel(index)"
+  @keydown="handleKeyDown($event, index)"
 >
   <slot :name="`${section.slug}-heading`">
     {{ section.heading }}
@@ -470,10 +238,9 @@ Finally, we need to add the appropriate ARIA attributes to our HTML elements. Fo
 <div
   class="accordion-panel"
   role="region"
-  :aria-labelledby="`${section.slug}-heading`"
-  :hidden="currentExpandedIndex !== index"
-  :id="section.slug"
-  v-show="currentExpandedIndex === index"
+  :id="panelId(section)"
+  :aria-labelledby="headingId(section)"
+  :hidden="expandedIndex !== index"
 >
   <slot :name="`${section.slug}-content`">
     {{ section.content }}
@@ -481,12 +248,105 @@ Finally, we need to add the appropriate ARIA attributes to our HTML elements. Fo
 </div>
 ```
 
-## Conclusion
+Here's the finished component:
 
-To wrap up, we've covered the process of creating an accessible-friendly accordion component using Vue 3. By following best practices for accessibility, we ensure that our component is not only functional but also inclusive and reliable for all users.
-In Part 2, we will cover writing unit tests for the accordion component. You can find [part 2 here](/posts/unit-testing-vue3-accordion-component).
+```vue [TheAccordion.vue]
+<template>
+  <div
+    class="accordion-group"
+    data-test-id="accordion-group"
+  >
+    <div
+      class="accordion"
+      v-for="(section, index) in sections"
+      :key="section.slug"
+    >
+      <component
+        class="accordion-heading"
+        :is="headingAs"
+      >
+        <button
+          class="accordion-button"
+          type="button"
+          :ref="(el) => (buttons[index] = el)"
+          :id="headingId(section)"
+          :aria-expanded="expandedIndex === index"
+          :aria-controls="panelId(section)"
+          @click="togglePanel(index)"
+          @keydown="handleKeyDown($event, index)"
+        >
+          <slot :name="`${section.slug}-heading`">
+            {{ section.heading }}
+          </slot>
+        </button>
+      </component>
 
-[View Demo on Vue SFC Playground](https://play.vuejs.org/#eNqtWH1P20YY/yo3d1qCljhQVmlLk7asZSubVtCgfxGkGvsSu1x87vkcQCjffc9zbz4njgWsqFLse95+97y7D8FRUYSrigbjYFLGIiskKamsijeznJBsWXAhyUVKj+KYiyTjOZkLviS9cOQfooLe61mOMjHPS9QRSyCUZEou8ZSQB/1DSMmqxZj0DMfwoDewlJRGSZYj8VwTiUcEvZLmEojv9ROZc2HtAKPmWxv+XdZedlnziN3WXj7S2mGXNY/Ybe3QWsOfK3DzZKQjBTGCF0mXBYskVRGDqJA6Vh/okuPppBFBrW1sQzSdBfZxFiBtpDRNUmGeTvJMZhEjpwXNafJ0fUDLtArU4JEvD65C9Fi72Y+HpCppolxhvPcc20b0CGnpYbupc8Zl+XTlShaEbATIC5fUQ2PWsECKPLiauNy/Cg2ZrFVQ8e+nF7+++u3Va2N0MmqEdYcRkzfOyEWalQT+Le9JXJUSCtVwEJlGEih5T5KEzjOIY2iFJtlyQUoRo3+kLMajEdiJ6TDlLAkzOTp4tT8LjKO2gE0afQCOGvRgEMgSIMyzRfi15Dk0GVUqsyDmyyJjVJwWxp9jW0SzIGKM3/6lzqSoqKkSkElpfNNy/rW8w7NZcCZoScWKzgJHk5FYUKnJx+ef6B08O+KSJxUD7g7iv7TkrEKMmu33Kk8Atsen0J6oRgkBvSiP78Dhpb0UAkVO3SlmATTK9x1Xr+Eehr8ouVm+Bi9uNlvs1s04JNnKpE7MohJzNbICw4XgVWHrQdC5T/wTacfMUpNIRkNJSznMkl06bCbUJluMWoWErIZQwUDqm7wdkCxP6N0e/LiSqLnHN/S+LjSvPTi7YBmzh+eQ1/ak7da2ZzjV2IdUF7AdoSY51aD8upLSFf8u5ZrJ102IvC8oMLWRxsqbX3588O+1thC/bDBHIouG9K6IwE8oF1dCwGWPzckJuo9Mp1PtyDZhLHvBmdeyGp7Uf+/A1Qm/xY6cgmJG/6b3n12eGJ45h07iOP7At5ONy70reAZdRlQF8Em+WDB6ThmYpclZlFPW1/H2hTx/g8dLaL9knEdLdF+HkxpSfkttaae6V6FmP7YjHZw6k0YuldQwNad+ZrdFH+JAXcmoouIMsQu6aKS+DQeLriljNLnG1H5UFozTLEnUsGwN/g918D2gOst2BXw1LFN++4R08h3XHSIzZTZD5AXIziE/QBvhmYzA7W7K2Gf71Jgr8LprV33ABjeAubcsKkjAAeH5P7wC4wlZm90Vl1V/Vy0EL3BR1YPxDN/6piPb/gQtWpX3mBwJEd0PwMi3KhM00R3eLYKutdQC51LAyQC1RxXDHS897DkBbzHaFDE86z0f62bfBthw335eMQZ8lktnuYJqGC6v9shoRD7xhLKsVH1Ts5pkUIXtckGJ7HsK21NGsQ0PGgBzmKKWbIPQ7++R6Rs75QSETORthsNVxMCZmIreDfRpyGi+kCkZkgObMG/JvpsaHep+1hLrvcYHSiHo6jvgdAjePgpyF07DtoGz0XcBa5+uQNzH2QFQZ2sICS45plaoKvx0HsawtfS3AA+IUh7qLQRxqAWkBtPS3BGSmedbkBrp4jB1EW0TAncOD8Bb6mUbhzeuWl2SzUm/O26QtSbAxttW9QP8JlDQoFepdeTyNpNxCnqBvFd/8cVRSUnvI1/S3rhubdqPmGPw+0FXfl87VP9t+R4/CtSsbbB1xXbf8V0LGt24N43oOE/+J6CufH4q1i5dndcAEX77uaivoo/9k2ddzpW/ft++z04wH2Bj2oTTPHsWINc3nwLovIAPtU0wx7iLPQlN2862M5pWUA1yU5VuxjY76NYtIRM2B5gmvA2/VVTcawhcHEF36oWb23bPDBqs774a2tDP3PhUOxF8nemvW79CVV3rtjLVwz60cz0EZn05+3WC8P3lRnWLLWNqNBokWjNax6bizLa71azChscsQ9qV6Fjvf3aC9X94Bk03)
+      <div
+        class="accordion-panel"
+        role="region"
+        :id="panelId(section)"
+        :aria-labelledby="headingId(section)"
+        :hidden="expandedIndex !== index"
+      >
+        <slot :name="`${section.slug}-content`">
+          {{ section.content }}
+        </slot>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup>
+import { ref, useId } from 'vue'
+
+const props = defineProps({
+  sections: { type: Array, required: true },
+  headingAs: { type: String, default: 'h3' },
+  initialOpen: { type: String },
+})
+
+const uid = useId()
+const headingId = (section) => `${uid}-${section.slug}-heading`
+const panelId = (section) => `${uid}-${section.slug}-panel`
+
+const buttons = []
+const expandedIndex = ref(
+  props.sections.findIndex((section) => section.slug === props.initialOpen)
+)
+
+const togglePanel = (index) => {
+  expandedIndex.value = expandedIndex.value === index ? -1 : index
+}
+
+const focusButton = (index) => {
+  const count = props.sections.length
+  buttons[(index + count) % count].focus()
+}
+
+const handleKeyDown = (event, index) => {
+  const targets = {
+    Home: 0,
+    End: props.sections.length - 1,
+    ArrowUp: index - 1,
+    ArrowDown: index + 1,
+  }
+  const target = targets[event.key]
+  if (target === undefined) return
+
+  event.preventDefault()
+  focusButton(target)
+}
+</script>
+```
+
+## What I'd Change Next
+
+- **Allow several panels open at once.** The W3C pattern allows it, and some content reads better that way. That means swapping `expandedIndex` for a `Set` of open indexes, and is a good reason to keep the toggle logic in one function.
+- **Make `initialOpen` reactive.** It's read once on setup, which is right for most pages. If a parent needs to open a panel later, a `v-model` would be the cleaner API.
+- **Test it with a real screen reader.** Unit tests can check attributes, but only VoiceOver or NVDA will tell you how it actually sounds.
+
+In [Part 2](/posts/unit-testing-vue3-accordion-component), we will cover writing unit tests for the accordion component.
+
+[View Demo on Vue SFC Playground](https://play.vuejs.org/#eNqdV21v2zYQ/iuc2s02astJjACba3tLmwDNBqzBkn2KDESRaIutLGoU5cQw/N93xxeJUhUvHRBANO+Vz3N3ZPbeRZ7725J6U29WRILlkhRUlvkiyAhhm5wLSe4SehFFXMSMZ2Ql+Ib0/LG7iQ5674MMbSKeFegjkiAoyJzc4y4he/0hpEjL9ZT0jMbotDe0koSGMctQeKuFxBGCX0kzCcKPekVWXNg4oKj1DsPj0c6ORTt7bbSzV0abHIs2eW20iY2GnyXAPBtrphaI+EzSTZ6GkirGgBVSc3VJNxx3Zw0GtbeppWgeeHYZeCgbK0+zRJjVdcYkC1PyOacZjb/fH8iYdoEeHPH96dJHxLrDfpqQsqCxgsKg939iG9MLlCWT7lC3KZfF9ztfaIWKAfKmKuqRCbuwFO/3VU/cnyx9IyaHg1X46c3P57+cvzdBZ+MGrS8EMXVTBblLWEHgb7MjUVlIaFSjQWQSSpBkPUliumLAo2+NZmyzJoWIEB8p8+l4DHEiOkp4GvtMjk/PTwLPAPVNYrPGHFhgbTpyb+jJAlJYsbX/peAZDBnVKoEX8U3OUio+5wbPqW2iwAvTlD/9rvakKOnQ7kcJjb527H8pnnEv8G4ELajY0sCrZDIUayq1+Or2T/osHeGGx2VKjwr/ogVPS8xRq30osxjSdvRUttdqUAKhd8XVMwBe2ENhoqipJ0XgwaD8eOTodboT/1zZBdkBUGwPW5zWTR5ittVOojQssFRDqz9aC17mth3iUIYjSQs5YvFLWpbqymeHV+uPkO0IOhREfVOXQ8KymD4P4EPazQjd9JXu6kZy2r8KC4GxOngGdWt3uo5lZ4JXK02Z6nLb8bVoUevMHkspeVZvdPk2Op6rJXc5BaUu0VTQFSJA0wGZL0hf6xT3Cogl3IEgaFko9E2m17HFrq0VChaO6HMegiM0sMtrdEzm87nGussKO1/wFM8FNjR9MchvUcqir6Am+Xqd0htU7msKW4pAXcyfcIInIbbBH3R3Cb/7b+kWuLK8u0YL135WwJgl0yzcII4Pb/duERwsnw+B17ByR2fH2NQzCT27HI81A3VFjauSWgQV926Bd1WBws09DuCJqQu6Zs0S0HQew1mTkoaPNE1p/Lj7T/anCYtjdV02Sf/hW9Ldkx/H2FwHbYwdhO2F4SLcwnc2Btyq68Cu7apxAcDP1qPSPCn3BFpmiBf8dUwO5lGJr0i00U/IXPAc34/6vrrBX301KO1QgbmpmnJKLoQId0Nw+U/JBI312DUzt5oGtfqtFLAzRM9hmeKzK5n0jLrzUmkbKI3DoM6wZDHkp87QH9jNilUQVcTiVAAywOAwerHu7bl1Fb3WXKk/1EmZ2YMP76Xda40NxL6Ph1UQ+xZPH3DWKv1GZDeemjnazEEKDu/A4swRPIS5DcCRYq+Ri78NU2Bq3r1rK538SkanZGrKPjvUoVYc3jkf1Ik7QmmdiJdQz/P2YVOarWWCanZaa3PyTlsMyI96sfRVFGTYidyYgBi7MQNbKehrHTkxN/0nvoGyOjGPiKsMSrYzPTIip0YJapw//Z0bFNoCzMKK3hnRoZ0AxDeZ3KtsfRjoS1X0K9K3KgA6vHH0G3EAlSJLkemRqW1yob6XuncQFeLSYPxosJx/VLzDv/pVpho=)
 
 [View Repo With Source](https://github.com/utroda/the-accordion)
-
