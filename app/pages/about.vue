@@ -3,7 +3,7 @@ const { data: bio } = await useAsyncData('bio', () => queryCollection('bio').fir
 
 useSeoMeta({
   title: 'About',
-  description: 'Jared West is a lead front-end engineer at Wild Alaskan Company, focused on Vue architecture, performance and accessibility.',
+  description: 'Jared West is a senior front-end engineer at Wild Alaskan Company, working on Vue architecture, performance and accessibility.',
 })
 </script>
 
