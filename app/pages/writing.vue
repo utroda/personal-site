@@ -2,11 +2,10 @@
 import { formatDate, isoDate, published } from '~/utils'
 
 const { data: posts } = await useAsyncData('all-posts', () =>
-  queryContent('/posts')
-    .where(published)
-    .only(['_path', 'title', 'description', 'publishDate', 'tags'])
-    .sort({ publishDate: -1 })
-    .find()
+  published(queryCollection('posts'))
+    .select('path', 'title', 'description', 'publishDate', 'tags')
+    .order('publishDate', 'DESC')
+    .all()
 )
 
 // Group by year, newest first.
@@ -37,8 +36,8 @@ useSeoMeta({
       <section v-for="[year, list] in years" :key="year" :aria-labelledby="`year-${year}`">
         <h2 :id="`year-${year}`">{{ year }}</h2>
         <ul>
-          <li v-for="post in list" :key="post._path">
-            <NuxtLink :to="post._path">
+          <li v-for="post in list" :key="post.path">
+            <NuxtLink :to="post.path">
               <span class="title">{{ post.title }}</span>
               <time :datetime="isoDate(post.publishDate)">{{ formatDate(post.publishDate, { month: 'short', day: '2-digit' }) }}</time>
               <span v-if="post.description" class="desc">{{ post.description }}</span>

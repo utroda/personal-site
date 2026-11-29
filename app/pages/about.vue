@@ -1,5 +1,5 @@
 <script setup>
-const { data: bio } = await useAsyncData('bio', () => queryContent('/_bio').findOne())
+const { data: bio } = await useAsyncData('bio', () => queryCollection('bio').first())
 
 useSeoMeta({
   title: 'About',

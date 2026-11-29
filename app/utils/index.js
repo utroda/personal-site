@@ -16,22 +16,21 @@ const formatDate = (value, options = { month: 'short', day: '2-digit', year: 'nu
 // 'YYYY-MM-DD' for <time datetime>.
 const isoDate = (value) => toUTCDate(value)?.toISOString().slice(0, 10) ?? ''
 
-// Rough reading time from a Nuxt Content body AST.
+// Rough reading time from a Nuxt Content v3 body (minimark). Nodes are
+// strings (text) or [tag, props, ...children] tuples.
 const readingTime = (body, wordsPerMinute = 230) => {
   let words = 0
   const walk = (node) => {
-    if (!node) return
-    if (node.type === 'text' && node.value) words += node.value.trim().split(/\s+/).filter(Boolean).length
-    node.children?.forEach(walk)
+    if (typeof node === 'string') words += node.trim().split(/\s+/).filter(Boolean).length
+    else if (Array.isArray(node)) node.slice(2).forEach(walk)
   }
-  walk(body)
+  body?.value?.forEach(walk)
   return Math.max(1, Math.round(words / wordsPerMinute))
 }
 
-// Nuxt Content v2 doesn't filter drafts itself. Pass this to `.where()` on
-// every post query: drafts show in `nuxt dev` and are hidden in builds.
-// (server/plugins/drafts.ts maps frontmatter `draft: true` to `_draft`.)
-const published = import.meta.dev ? {} : { _draft: { $ne: true } }
+// Nuxt Content doesn't filter drafts itself. Call this on every post query:
+// drafts show in `nuxt dev` and are hidden in builds.
+const published = (query) => (import.meta.dev ? query : query.where('draft', '=', false))
 
 export {
   published,

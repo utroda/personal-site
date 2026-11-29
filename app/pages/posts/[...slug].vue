@@ -5,7 +5,7 @@ const route = useRoute()
 const config = useRuntimeConfig()
 const path = route.path.replace(/\/$/, '')
 
-const { data: doc } = await useAsyncData(`post-${path}`, () => queryContent(path).where(published).findOne())
+const { data: doc } = await useAsyncData(`post-${path}`, () => published(queryCollection('posts')).path(path).first())
 
 if (!doc.value) {
   throw createError({ statusCode: 404, statusMessage: 'Post not found', fatal: true })
@@ -13,14 +13,11 @@ if (!doc.value) {
 
 // Sorted newest first, so surround is [newer, older].
 const { data: surround } = await useAsyncData(`surround-${path}`, () =>
-  queryContent('/posts')
-    .where(published)
-    .only(['_path', 'title'])
-    .sort({ publishDate: -1 })
-    .findSurround(path)
+  published(queryCollectionItemSurroundings('posts', path, { fields: ['title'] }))
+    .order('publishDate', 'DESC')
 )
 
-const toLink = (p) => (p ? { href: p._path, title: p.title } : null)
+const toLink = (p) => (p ? { href: p.path, title: p.title } : null)
 const prev = computed(() => toLink(surround.value?.[1]))
 const next = computed(() => toLink(surround.value?.[0]))
 

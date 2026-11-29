@@ -2,12 +2,11 @@
 import { formatDate, isoDate, published } from '~/utils'
 
 const { data: posts } = await useAsyncData('home-posts', () =>
-  queryContent('/posts')
-    .where(published)
-    .only(['_path', 'title', 'description', 'publishDate'])
-    .sort({ publishDate: -1 })
+  published(queryCollection('posts'))
+    .select('path', 'title', 'description', 'publishDate')
+    .order('publishDate', 'DESC')
     .limit(5)
-    .find()
+    .all()
 )
 
 const monthYear = (date) => formatDate(date, { month: 'short', year: 'numeric' })
@@ -59,8 +58,8 @@ useSeoMeta({
       <section class="writing" aria-labelledby="writing-heading">
         <h2 id="writing-heading">Writing</h2>
         <ul>
-          <li v-for="post in posts" :key="post._path">
-            <NuxtLink :to="post._path">
+          <li v-for="post in posts" :key="post.path">
+            <NuxtLink :to="post.path">
               <span class="title">{{ post.title }}</span>
               <time :datetime="isoDate(post.publishDate)">{{ monthYear(post.publishDate) }}</time>
               <span v-if="post.description" class="desc">{{ post.description }}</span>

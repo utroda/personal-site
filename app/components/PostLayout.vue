@@ -61,6 +61,10 @@ defineProps({
 .head { padding-top: 72px; }
 .tags { margin: 0 0 20px; display: flex; flex-wrap: wrap; gap: 8px; font-size: 13px; font-weight: 500; }
 .tags span { padding: 4px 12px; border-radius: 999px; background: var(--ow-accent-soft); color: var(--ow-accent); }
+@media (max-width: 600px) {
+  .tags { margin-bottom: 16px; gap: 6px; font-size: 11px; }
+  .tags span { padding: 3px 9px; }
+}
 h1 { margin: 0; font: 600 clamp(36px, 6vw, 56px)/1.06 var(--ow-font-display); letter-spacing: -0.035em; }
 .meta { margin: 20px 0 0; font: 13px var(--ow-font-mono); color: var(--ow-muted); }
 
@@ -86,17 +90,17 @@ h1 { margin: 0; font: 600 clamp(36px, 6vw, 56px)/1.06 var(--ow-font-display); le
 .prose :deep(td) { padding: 10px 12px 10px 0; border-bottom: 1px solid var(--ow-line); font-variant-numeric: tabular-nums; }
 .prose :deep(:not(pre) > code) { font: 15px var(--ow-font-mono); padding: 2px 6px; background: var(--ow-accent-soft); border-radius: 6px; }
 
-/* Narrow screens: a short list above the post. */
-aside { margin-bottom: 40px; font-size: 14px; }
+/* Only shown on wide screens, in the margin beside the column. */
+aside { display: none; font-size: 14px; }
 aside nav { display: flex; flex-direction: column; border-left: 2px solid var(--ow-line); }
 .label { margin: 0 0 10px; padding-left: 14px; font: 12px var(--ow-font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ow-muted); }
 aside a { padding: 6px 14px; color: var(--ow-muted); text-decoration: none; }
 aside a:hover { color: var(--ow-accent); }
 
-/* Wide screens: move the list into the empty margin right of the column,
+/* Wide screens: show the list in the empty margin right of the column,
    so the column itself stays put. 680 column + 2 × (48 gap + 200 list). */
 @media (min-width: 1200px) {
-  aside { position: absolute; top: 48px; bottom: 0; left: calc(100% + 48px); width: 200px; margin: 0; }
+  aside { display: block; position: absolute; top: 48px; bottom: 0; left: calc(100% + 48px); width: 200px; margin: 0; }
   aside nav { position: sticky; top: 32px; }
 }
 

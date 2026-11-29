@@ -1,5 +1,3 @@
-import { serverQueryContent } from '#content/server'
-
 // Static pages, plus every published post. Keep in sync with pages/.
 const PAGES = ['', '/writing', '/about']
 
@@ -11,15 +9,15 @@ const toDay = (value: unknown) => {
 export default defineEventHandler(async (event) => {
   const site = useRuntimeConfig().public.siteUrl as string
 
-  const posts = await serverQueryContent(event, '/posts')
-    .where({ _draft: { $ne: true } })
-    .only(['_path', 'publishDate', 'updatedDate'])
-    .find()
+  const posts = await queryCollection(event, 'posts')
+    .where('draft', '=', false)
+    .select('path', 'publishDate', 'updatedDate')
+    .all()
 
   const urls = [
     ...PAGES.map((path) => ({ loc: `${site}${path}`, lastmod: '' })),
     ...posts.map((post) => ({
-      loc: `${site}${post._path}`,
+      loc: `${site}${post.path}`,
       lastmod: toDay(post.updatedDate || post.publishDate),
     })),
   ]

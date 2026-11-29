@@ -3,17 +3,20 @@
     <div v-if="filename" class="filename">
       {{ filename }}
     </div>
-    <slot />
+    <pre :class="$props.class"><slot /></pre>
   </div>
 </template>
 
 <script setup>
+// Content v3 renders fenced code blocks through ProsePre (ProseCode is now
+// inline `code`), and this component owns the <pre>; the slot is its <code>.
 defineProps({
   code: { type: String, default: '' },
   language: { type: String, default: null },
   filename: { type: String, default: null },
   highlights: { type: Array, default: () => [] },
   meta: { type: String, default: null },
+  class: { type: String, default: null },
 })
 </script>
 
@@ -34,7 +37,7 @@ defineProps({
   color: #A9B5AF;
 }
 
-:slotted(pre) {
+pre {
   margin: 0;
   padding: 20px;
   display: flex;
@@ -45,19 +48,19 @@ defineProps({
   counter-reset: lines;
 }
 
-:slotted(pre code) {
+pre :slotted(code) {
   width: 100%;
   display: flex;
   flex-direction: column;
   font: inherit;
 }
 
-:slotted(pre code .line) {
+pre :slotted(.line) {
   display: inline-table;
   min-height: 1rem;
 }
 
-:slotted(pre code .line::before) {
+pre :slotted(.line)::before {
   counter-increment: lines;
   content: counter(lines);
   width: 1.5rem;
@@ -67,7 +70,7 @@ defineProps({
   color: rgb(231 236 233 / 0.3);
 }
 
-:slotted(pre code .highlight) {
+pre :slotted(.highlight) {
   background: rgb(30 107 82 / 0.35);
   display: block;
   margin: 0 -20px;

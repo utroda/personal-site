@@ -38,11 +38,19 @@ export default defineNuxtConfig({
   },
 
   content: {
-    highlight: {
-      // Code blocks sit on --ow-ink, so use a dark theme.
-      theme: 'vitesse-dark',
-      preload: ['php'],
-    }
+    build: {
+      markdown: {
+        highlight: {
+          // Code blocks sit on --ow-ink, so use a dark theme.
+          theme: 'vitesse-dark',
+          langs: ['js', 'ts', 'vue', 'php', 'css', 'html', 'json', 'bash', 'md', 'yaml'],
+        },
+      },
+    },
+    experimental: {
+      // Node 26 ships `node:sqlite`, so no native better-sqlite3 build is needed.
+      sqliteConnector: 'native',
+    },
   },
 
   compatibilityDate: '2026-11-27'
