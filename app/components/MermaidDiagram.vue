@@ -1,0 +1,142 @@
+<template>
+  <figure class="mermaid-diagram" :class="{ 'is-ready': svg, 'has-error': error }">
+    <div v-if="svg" class="canvas" v-html="svg" />
+    <pre v-else-if="error" class="fallback">{{ code }}</pre>
+    <div v-else class="placeholder" aria-hidden="true" />
+  </figure>
+</template>
+
+<script setup>
+// Renders a ```mermaid fence on the client. Mermaid is large, so it's only
+// imported on pages that actually contain a diagram. Colors and fonts are
+// read from the --ow-* tokens in main.css, so diagrams follow the theme.
+const props = defineProps({
+  code: { type: String, required: true },
+})
+
+const svg = ref('')
+const error = ref(false)
+const id = `mermaid-${useId().replace(/[^\w-]/g, '')}`
+
+const token = (styles, name) => styles.getPropertyValue(name).trim()
+
+onMounted(async () => {
+  try {
+    const { default: mermaid } = await import('mermaid')
+    const styles = getComputedStyle(document.documentElement)
+    const t = (name) => token(styles, name)
+
+    // Mermaid measures labels as it lays out, so wait for Inter to load.
+    await document.fonts.ready
+
+    mermaid.initialize({
+      startOnLoad: false,
+      securityLevel: 'strict',
+      theme: 'base',
+      fontFamily: t('--ow-font-body'),
+      flowchart: {
+        curve: 'monotoneX',
+        padding: 10,
+        nodeSpacing: 22,
+        rankSpacing: 36,
+        diagramPadding: 4,
+        subGraphTitleMargin: { top: 4, bottom: 4 },
+      },
+      themeVariables: {
+        fontFamily: t('--ow-font-body'),
+        fontSize: '13px',
+        background: t('--ow-surface'),
+        textColor: t('--ow-ink'),
+
+        // Nodes: white cards with a hairline, like the demo frames.
+        primaryColor: t('--ow-surface'),
+        primaryTextColor: t('--ow-ink'),
+        primaryBorderColor: '#B8C3BD',
+        mainBkg: t('--ow-surface'),
+        nodeBorder: '#B8C3BD',
+
+        // Subgraphs: soft pine panels.
+        clusterBkg: t('--ow-accent-soft'),
+        clusterBorder: 'transparent',
+        titleColor: t('--ow-accent'),
+
+        // Edges and their labels.
+        lineColor: t('--ow-muted'),
+        edgeLabelBackground: t('--ow-accent-soft'),
+
+        secondaryColor: t('--ow-accent-soft'),
+        tertiaryColor: t('--ow-ground'),
+      },
+    })
+
+    const result = await mermaid.render(id, props.code)
+    svg.value = result.svg
+  } catch (err) {
+    console.error('[mermaid]', err)
+    error.value = true
+  }
+})
+</script>
+
+<style>
+/* Global on purpose: Mermaid measures labels in a detached element outside
+   this component, so the secondary line must be styled there too. */
+.mermaid-sub {
+  display: block;
+  margin-top: 2px;
+  font: 11px/1.3 var(--ow-font-mono);
+  color: var(--ow-muted);
+}
+</style>
+
+<style scoped>
+.mermaid-diagram {
+  margin: 0 0 28px;
+  padding: 24px;
+  background: var(--ow-surface);
+  border: 1px solid var(--ow-line);
+  border-radius: 14px;
+  overflow-x: auto;
+}
+
+.canvas :deep(svg) {
+  margin: 0 auto;
+  height: auto;
+}
+
+/* Nodes get the site's rounded corners. */
+.canvas :deep(.node rect) {
+  rx: 8px;
+  ry: 8px;
+}
+
+/* Edge labels are secondary text. */
+.canvas :deep(.edgeLabel),
+.canvas :deep(.edgeLabel span) {
+  color: var(--ow-muted);
+  font-size: 12px;
+}
+
+/* On a phone a wide flowchart would shrink until it's unreadable, so keep a
+   floor and let the frame scroll sideways instead of the page. */
+@media (max-width: 640px) {
+  .mermaid-diagram {
+    padding: 16px;
+  }
+
+  .canvas :deep(svg) {
+    min-width: 560px;
+  }
+}
+
+.placeholder {
+  min-height: 240px;
+}
+
+.fallback {
+  margin: 0;
+  font: 13px/1.6 var(--ow-font-mono);
+  color: var(--ow-muted);
+  white-space: pre;
+}
+</style>

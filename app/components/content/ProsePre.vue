@@ -1,5 +1,6 @@
 <template>
-  <div class="code-container">
+  <MermaidDiagram v-if="language === 'mermaid'" :code="code" />
+  <div v-else class="code-container">
     <div v-if="filename" class="filename">
       {{ filename }}
     </div>
