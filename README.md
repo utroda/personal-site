@@ -1,42 +1,31 @@
-# Content v2 Minimal Starter
+# outwest.dev
 
-Look at the [Content documentation](https://content.nuxt.com/) to learn more.
+Personal site and blog, built with Nuxt 4 and Nuxt Content 3 and deployed as a static site.
 
 ## Setup
 
-Make sure to install the dependencies:
+Requires Node 26+ (pinned with Volta).
 
 ```bash
-# yarn
-yarn install
-
-# npm
 npm install
-
-# pnpm
-pnpm install
+npm run dev        # http://localhost:3000
+npm run generate   # static build in .output/public
+npm run preview    # serve the build locally
 ```
 
-## Development Server
+## Writing
 
-Start the development server on http://localhost:3000
+Posts live in `content/posts/*.md` with this frontmatter:
 
-```bash
-npm run dev
+```yaml
+title: "Post title"
+description: "One-line summary, used for meta tags and RSS."
+publishDate: 2026-11-28
+updatedDate: 2026-12-01   # optional
+tags: ["Vue"]
+draft: true               # optional; shown in dev, left out of builds entirely
 ```
 
-## Production
+Vue components in `app/components/content/` can be used in posts with MDC syntax, e.g. `:DemoFluids`.
 
-Build the application for production:
-
-```bash
-npm run build
-```
-
-Locally preview production build:
-
-```bash
-npm run preview
-```
-
-Checkout the [deployment documentation](https://nuxt.com/docs/getting-started/deployment) for more information.
+RSS (`/rss.xml`) and the sitemap (`/sitemap.xml`) are generated from published posts.

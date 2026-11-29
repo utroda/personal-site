@@ -1,41 +1,49 @@
-<!-- components/content/ScriptLoadingDemo.vue -->
 <template>
-  <div class="script-loading-demo">
-    <div class="section">
-      <h2>Load Times Comparison</h2>
-      <div class="log-container" ref="logContainer">
-        <div v-for="(log, index) in logs" 
-             :key="index" 
-             :class="['log', log.category]">
-          <span class="timestamp">[{{ log.time }}]</span> 
-          {{ log.message }}
-        </div>
+  <div class="demo">
+    <div class="controls">
+      <div class="label">Simulated load order</div>
+      <div class="buttons">
+        <button type="button" @click="startComparison">Start comparison</button>
+        <button type="button" :disabled="!logs.length" @click="clearLogs">Clear</button>
       </div>
     </div>
 
-    <div class="section">
-      <h2>Test Controls</h2>
-      <button @click="startComparison">Start Comparison</button>
-      <button @click="clearLogs">Clear Logs</button>
+    <div ref="logContainer" class="log-container" role="log" aria-live="polite">
+      <div v-if="!logs.length" class="empty">Press “Start comparison” to simulate each loading strategy.</div>
+      <div v-for="(log, index) in logs" :key="index" :class="['log', log.category]">
+        <span class="timestamp">{{ log.time }}</span>
+        <span>{{ log.message }}</span>
+      </div>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, nextTick } from 'vue'
+import { ref, nextTick, onBeforeUnmount } from 'vue'
 
 const logs = ref([])
 const logContainer = ref(null)
+let timers = []
 
-// Logging utility
+// Safari only shipped requestIdleCallback recently; fall back to a timeout.
+const onIdle = (callback) =>
+  typeof window.requestIdleCallback === 'function'
+    ? window.requestIdleCallback(callback)
+    : later(callback, 1)
+
+// setTimeout that is cancelled by Clear or unmount, so a stale run
+// can't keep writing into the log.
+const later = (callback, delay) => {
+  timers.push(setTimeout(callback, delay))
+}
+
 const addLog = (message, category = '') => {
   logs.value.push({
     message,
     time: new Date().toLocaleTimeString(),
-    category
+    category,
   })
-  
-  // Auto-scroll to bottom
+
   nextTick(() => {
     if (logContainer.value) {
       logContainer.value.scrollTop = logContainer.value.scrollHeight
@@ -44,16 +52,14 @@ const addLog = (message, category = '') => {
 }
 
 // Simulated script loading with delay
-const createDelayedScript = (message, delay) => {
-  return new Promise((resolve) => {
-    setTimeout(() => {
+const createDelayedScript = (message, delay) =>
+  new Promise((resolve) => {
+    later(() => {
       addLog(message)
       resolve()
     }, delay)
   })
-}
 
-// Loading methods
 const loadRegularScript = async () => {
   addLog('Starting regular script load', 'regular')
   await createDelayedScript('Regular script downloaded and executed', 1000)
@@ -61,7 +67,7 @@ const loadRegularScript = async () => {
 
 const loadAsyncScript = () => {
   addLog('Starting async script load', 'async')
-  setTimeout(async () => {
+  later(async () => {
     await createDelayedScript('Async script downloaded', 800)
     addLog('Async script executed', 'async')
   }, 0)
@@ -69,7 +75,7 @@ const loadAsyncScript = () => {
 
 const loadDeferScript = () => {
   addLog('Starting defer script load', 'defer')
-  setTimeout(async () => {
+  later(async () => {
     await createDelayedScript('Defer script downloaded', 1200)
     addLog('Defer script executed (after HTML parse)', 'defer')
   }, 0)
@@ -77,22 +83,21 @@ const loadDeferScript = () => {
 
 const loadComponentScript = () => {
   addLog('Vue component mounted, waiting for idle time', 'component')
-  
-  setTimeout(() => {
+
+  later(() => {
     addLog('Script downloaded by Vue component', 'component')
-    
-    requestIdleCallback(async () => {
+
+    onIdle(async () => {
       await createDelayedScript('Vue component executed script (during idle time)', 100)
       addLog('Vue component finished processing', 'component')
     })
   }, 1500)
 }
 
-// Main control functions
 const startComparison = () => {
   clearLogs()
   addLog('Starting simultaneous loading comparison...')
-  
+
   loadRegularScript()
   loadAsyncScript()
   loadDeferScript()
@@ -100,54 +105,79 @@ const startComparison = () => {
 }
 
 const clearLogs = () => {
+  timers.forEach(clearTimeout)
+  timers = []
   logs.value = []
 }
+
+onBeforeUnmount(clearLogs)
 </script>
 
 <style scoped>
-.script-loading-demo {
-  font-family: system-ui, -apple-system, sans-serif;
-}
-
-.log-container {
-  font-family: monospace;
-  margin: 20px;
-  padding: 10px;
-  border: 1px solid #ccc;
-  height: 300px;
-  overflow-y: auto;
-}
-
-.log {
-  margin: 5px 0;
-  padding: 5px;
-}
-
-.log.regular { background: #ffebee; }
-.log.async { background: #e8f5e9; }
-.log.defer { background: #e3f2fd; }
-.log.component { background: #fff3e0; }
-
-.timestamp {
-  color: #666;
-}
-
-.section {
-  margin: 20px;
+.demo {
+  margin: 0 0 28px;
   padding: 20px;
-  border: 1px solid #eee;
+  background: var(--ow-surface);
+  border: 1px solid var(--ow-line);
+  border-radius: var(--ow-radius);
 }
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.label {
+  margin: 0;
+  font: 12px var(--ow-font-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ow-muted);
+}
+
+.buttons { display: flex; flex-wrap: wrap; gap: 8px; }
 
 button {
-  margin: 5px;
-  padding: 8px 16px;
-  background: #f0f0f0;
-  border: 1px solid #ccc;
-  border-radius: 4px;
+  padding: 6px 12px;
+  border: 1px solid var(--ow-line);
+  border-radius: 999px;
+  background: var(--ow-ground);
+  color: var(--ow-ink);
+  font: 13px var(--ow-font-mono);
   cursor: pointer;
 }
+button:hover:not(:disabled) { border-color: var(--ow-accent); color: var(--ow-accent); }
+button:disabled { opacity: 0.45; cursor: default; }
 
-button:hover {
-  background: #e0e0e0;
+.log-container {
+  height: 300px;
+  margin-top: 16px;
+  padding: 8px;
+  overflow-y: auto;
+  border: 1px solid var(--ow-line);
+  border-radius: 8px;
+  background: var(--ow-ground);
+  font: 13px/1.5 var(--ow-font-mono);
 }
+
+.empty { margin: 8px; color: var(--ow-muted); }
+
+.log {
+  display: flex;
+  gap: 12px;
+  margin: 0 0 4px;
+  padding: 6px 10px;
+  border-left: 3px solid var(--ow-line);
+  border-radius: 0 6px 6px 0;
+  background: var(--ow-surface);
+}
+.log.regular { border-left-color: var(--ow-sunset); background: var(--ow-sunset-soft); }
+.log.async { border-left-color: var(--ow-accent); background: var(--ow-accent-soft); }
+.log.defer { border-left-color: #3E6A8A; background: #E7EEF3; }
+.log.component { border-left-color: #8A6A1E; background: #F5EFE0; }
+
+.timestamp { flex: none; color: var(--ow-muted); }
 </style>

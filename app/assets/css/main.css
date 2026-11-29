@@ -1,6 +1,6 @@
 /* outwest.dev 2027 design tokens.
    Fonts: Inter (body), Space Grotesk (headings), JetBrains Mono (meta, code).
-   Loaded from Google Fonts in nuxt.config.ts. */
+   Self-hosted by @nuxt/fonts (see nuxt.config.ts). */
 
 :root {
   --ow-ground: #F5F6F3;   /* page background */

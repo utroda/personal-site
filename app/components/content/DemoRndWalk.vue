@@ -1,137 +1,126 @@
 <script setup>
-  import { useRafFn, noop, } from '@vueuse/core'
+import { useRafFn, noop } from '@vueuse/core'
 
-  const canvasEl = ref(null);
-  const func = {
-    start: noop,
-    stop: noop,
-    refresh: noop,
+const SIZE = 400              // canvas size in CSS and canvas pixels
+const PIXELS_PER_FRAME = 10
+const INK = [30, 107, 82]     // --ow-accent
+
+const canvasEl = ref(null)
+const isRunning = ref(false)
+const func = {
+  start: noop,
+  stop: noop,
+  refresh: noop,
+}
+
+onMounted(() => {
+  const ctx = canvasEl.value.getContext('2d')
+  canvasEl.value.width = SIZE
+  canvasEl.value.height = SIZE
+
+  const cx = SIZE / 2
+  const cy = SIZE / 2
+  const imgData = ctx.createImageData(SIZE, SIZE)
+
+  const draw = (_x, _y) => {
+    let x = _x % SIZE
+    let y = _y % SIZE
+    if (x < 0) x += SIZE
+    if (y < 0) y += SIZE
+
+    // RGBA, 4 bytes per pixel
+    const pixelIndex = (y * SIZE + x) * 4
+    imgData.data[pixelIndex] = INK[0]
+    imgData.data[pixelIndex + 1] = INK[1]
+    imgData.data[pixelIndex + 2] = INK[2]
+    imgData.data[pixelIndex + 3] = 255
   }
 
-  onMounted(() => {
-    const ctx = canvasEl.value.getContext('2d');
+  let lastX = 0
+  let lastY = 0
 
-    const width = 400;
-    const height = 400;
+  const genPixels = () => {
+    const x = lastX + (Math.random() - 0.5) * 8
+    const y = lastY + (Math.random() - 0.5) * 8
+    draw(Math.round(cx + x), Math.round(cy - y))
+    lastX = x
+    lastY = y
+  }
 
-    const initCanvas = (width, height, _dpr = null) => {
-      const dpr = window.devicePixelRatio || 1;
-      const dpi = _dpr || dpr;
+  const loop = () => {
+    for (let i = 0; i < PIXELS_PER_FRAME; i++) genPixels()
+    ctx.putImageData(imgData, 0, 0)
+  }
 
-      canvasEl.value.width = width * dpi;
-      canvasEl.value.height = height * dpi;
-      canvasEl.value.style.width = `${width}px`;
-      canvasEl.value.style.height = `${height}px`;
+  // Reduced motion: wait for the reader to press Start.
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  const controls = useRafFn(loop, { immediate: !reduceMotion })
+  isRunning.value = !reduceMotion
 
-      ctx.scale(dpr, dpr);
-    }
-
-    const cx = width / 2;
-    const cy = height / 2;
-
-    const imgData = ctx.createImageData(width, height);
-
-    const draw = (imgData, _x, _y) => {
-      let x = _x % width;
-      let y = _y % height;
-
-      if (x < 0) {
-        x += width;
-      }
-
-      if (y < 0) {
-        y += height;
-      }
-
-      // 8-bit integer array representing the data in the RGBA order
-      const pixelIndex = (y * width + x) * 4;
-
-      // Sets a single pixel in the image data
-      imgData.data[pixelIndex] = 255;
-      imgData.data[pixelIndex + 1] = 255;
-      imgData.data[pixelIndex + 2] = 255;
-      imgData.data[pixelIndex + 3] = 255;
-    }
-
-    let lastX = 0;
-    let lastY = 0;
-
-    const genPixels = () => {
-      const x = lastX + (Math.random() - 0.5) * 8;
-      const y = lastY + (Math.random() - 0.5) * 8;
-
-      const nx = Math.round(cx + x);
-      const ny = Math.round(cy - y);
-
-      draw(imgData, nx, ny);
-
-      lastX = x;
-      lastY = y;
-    }
-
-    const PIXELS_PER_FRAME = 10;
-
-    const loop = () => {
-      for (let i = 0; i < PIXELS_PER_FRAME; i++) genPixels();
-      ctx.putImageData(imgData, 0, 0);
-    }
-
-    initCanvas(400, 400, 1);
-
-    const controls = useRafFn(() => {
-      loop();
-    });
-
-    func.start = controls.resume;
-    func.stop = controls.pause;
-
-    func.refresh = () => {
-      for (let i = 0; i < imgData.data.length; i += 4) {
-        imgData.data[i] = 0;
-        imgData.data[i + 1] = 0;
-        imgData.data[i + 2] = 0;
-        imgData.data[i + 3] = 0;
-      }
-
-      ctx.putImageData(imgData, 0, 0);
-
-      lastX = 0;
-      lastY = 0;
-
-      controls.resume();
-    }
-  });
+  func.start = () => { controls.resume(); isRunning.value = true }
+  func.stop = () => { controls.pause(); isRunning.value = false }
+  func.refresh = () => {
+    imgData.data.fill(0)
+    ctx.putImageData(imgData, 0, 0)
+    lastX = 0
+    lastY = 0
+    func.start()
+  }
+})
 </script>
 
 <template>
-  <canvas ref="canvasEl" class="canvas"></canvas>
-  <div class="controls">
-    <button @click="func.stop()">Stop</button>
-    <button @click="func.refresh()">Refresh</button>
-    <button @click="func.start()">Start</button>
-  </div>
-  <div class="help">
-    You can use the buttons above to start/stop/refresh the random walk.
+  <div class="demo">
+    <canvas
+      ref="canvasEl"
+      class="canvas"
+      role="img"
+      aria-label="A random walk: a single point wanders from the centre, leaving a trail of green pixels"
+    ></canvas>
+    <div class="controls">
+      <button type="button" :disabled="!isRunning" @click="func.stop()">Stop</button>
+      <button type="button" @click="func.refresh()">Refresh</button>
+      <button type="button" :disabled="isRunning" @click="func.start()">Start</button>
+    </div>
   </div>
 </template>
 
 <style scoped>
-  .canvas {
-    display: block;
-    margin: 0 auto;
-    border: 1px solid #000;
-    background:#000;
-  }
+.demo {
+  margin: 0 0 28px;
+  padding: 20px;
+  background: var(--ow-surface);
+  border: 1px solid var(--ow-line);
+  border-radius: var(--ow-radius);
+}
 
-  .controls {
-    display: flex;
-    justify-content: center;
-    gap: 1rem;
-    padding: 1rem;
-  }
+.canvas {
+  width: 100%;
+  max-width: 400px;
+  height: auto;
+  aspect-ratio: 1;
+  margin: 0 auto;
+  border-radius: 8px;
+  background: var(--ow-ground);
+}
 
-  .help {
-    text-align: center;
-    font-size: 0.875rem;
-  }
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+button {
+  padding: 6px 12px;
+  border: 1px solid var(--ow-line);
+  border-radius: 999px;
+  background: var(--ow-ground);
+  color: var(--ow-ink);
+  font: 13px var(--ow-font-mono);
+  cursor: pointer;
+}
+button:hover:not(:disabled) { border-color: var(--ow-accent); color: var(--ow-accent); }
+button:disabled { opacity: 0.45; cursor: default; }
 </style>

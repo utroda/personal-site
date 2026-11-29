@@ -1,5 +1,7 @@
-# Hey! I'm Jared, a design-driven Front End Developer, specializing in JavaScript and Vue.js.
+# Hey! I'm Jared, a lead front-end engineer at Wild Alaskan Company.
 
 :TheDrawing
 
-_outwest.dev_ is my personal blog where I work to improve my technical writing ability and share insights into developing with JavaScript and Vue.js. I gave myself a goal to start writing in 2024, by publishing at least one blog post per month.
+I focus on Vue architecture, performance and accessibility: building front-end systems that stay fast and easy to change as the team and the product grow.
+
+_outwest.dev_ is where I write about that work: the architecture calls behind real projects, the trade-offs that came with them, and the occasional canvas experiment. I live in Ellensburg, Washington.
