@@ -69,8 +69,10 @@
       lastY = y;
     }
 
+    const PIXELS_PER_FRAME = 10;
+
     const loop = () => {
-      new Array(10).fill(0).forEach(genPixels);
+      for (let i = 0; i < PIXELS_PER_FRAME; i++) genPixels();
       ctx.putImageData(imgData, 0, 0);
     }
 

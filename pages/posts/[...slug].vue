@@ -1,79 +1,77 @@
 <script setup>
-import { formatDate } from '~/utils';
+import { isoDate, published, readingTime } from '~/utils'
 
-const handleStt = () => {
-  window.scrollTo({
-    top: 0,
-    behavior: 'smooth'
-  });
+const route = useRoute()
+const config = useRuntimeConfig()
+const path = route.path.replace(/\/$/, '')
+
+const { data: doc } = await useAsyncData(`post-${path}`, () => queryContent(path).where(published).findOne())
+
+if (!doc.value) {
+  throw createError({ statusCode: 404, statusMessage: 'Post not found', fatal: true })
 }
 
-onMounted(() => {
-  const stt = document.querySelector('.stt');
+// Sorted newest first, so surround is [newer, older].
+const { data: surround } = await useAsyncData(`surround-${path}`, () =>
+  queryContent('/posts')
+    .where(published)
+    .only(['_path', 'title'])
+    .sort({ publishDate: -1 })
+    .findSurround(path)
+)
 
-  window.addEventListener("scroll", function () {
-    if (document.body.scrollTop > 20 || document.documentElement.scrollTop > 20) {
-      stt.style.display = "block";
-    } else {
-      stt.style.display = "none";
-    }
-  });
-});
+const toLink = (p) => (p ? { href: p._path, title: p.title } : null)
+const prev = computed(() => toLink(surround.value?.[1]))
+const next = computed(() => toLink(surround.value?.[0]))
+
+const toc = computed(() =>
+  (doc.value.body?.toc?.links ?? []).map(({ id, text }) => ({ id, text }))
+)
+
+const minutes = computed(() => readingTime(doc.value.body))
+
+const url = `${config.public.siteUrl}${path}`
+useSeoMeta({
+  title: doc.value.title,
+  description: doc.value.description,
+  ogTitle: doc.value.title,
+  ogDescription: doc.value.description,
+  ogType: 'article',
+  articlePublishedTime: isoDate(doc.value.publishDate),
+  articleModifiedTime: doc.value.updatedDate ? isoDate(doc.value.updatedDate) : undefined,
+  articleTag: doc.value.tags,
+})
+
+useHead({
+  script: [{
+    type: 'application/ld+json',
+    innerHTML: JSON.stringify({
+      '@context': 'https://schema.org',
+      '@type': 'BlogPosting',
+      headline: doc.value.title,
+      description: doc.value.description,
+      url,
+      mainEntityOfPage: url,
+      datePublished: isoDate(doc.value.publishDate),
+      dateModified: isoDate(doc.value.updatedDate || doc.value.publishDate),
+      keywords: (doc.value.tags ?? []).join(', '),
+      author: { '@type': 'Person', name: 'Jared West', url: `${config.public.siteUrl}/about` },
+    }),
+  }],
+})
 </script>
 
 <template>
-  <ContentDoc v-slot="{ doc }">
-    <article class="post">
-      <header class="header">
-        <h1>{{ doc.title }}</h1>
-        <p>{{ formatDate(doc.publishDate) }}</p>
-        <div class="divider"></div>
-      </header>
-      <ContentRenderer :value="doc" class="slide-enter-content" />
-      <div class="divider"></div>
-      <NuxtLink to="/">Back to home</NuxtLink>
-    </article>
-  </ContentDoc>
-  <button @click.prevent="handleStt" ref="stt" class="stt">
-    Back To Top
-  </button>
+  <PostLayout
+    :title="doc.title"
+    :date="String(doc.publishDate)"
+    :updated="doc.updatedDate ? String(doc.updatedDate) : ''"
+    :reading-time="minutes"
+    :tags="doc.tags ?? []"
+    :toc="toc"
+    :prev="prev"
+    :next="next"
+  >
+    <ContentRenderer :value="doc" />
+  </PostLayout>
 </template>
-
-<style scoped>
-:deep(ul) {
-  list-style: square;
-  margin-left: 2rem;
-  font-size: 0.875rem;
-}
-
-.header {
-  display: flex;
-  flex-direction: column;
-}
-
-.header h1 {
-  font-size: 2rem;
-  line-height: 1.2;
-  margin-bottom: 0;
-}
-
-.header p {
-  font-size: 0.875rem;
-}
-
-.post {
-  padding-bottom: 4rem;
-}
-
-.stt {
-  display: none;
-  position: fixed;
-  bottom: 1rem;
-  right: 1rem;
-  background-color: #000;
-  color: #fff;
-  padding: 0.5rem;
-  border-radius: 4px;
-  cursor: pointer;
-}
-</style>

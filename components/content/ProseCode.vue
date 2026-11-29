@@ -3,61 +3,45 @@
     <div v-if="filename" class="filename">
       {{ filename }}
     </div>
-   <slot />
+    <slot />
   </div>
 </template>
 
 <script setup>
-  const props = defineProps({
-    code: {
-      type: String,
-      default: ''
-    },
-    language: {
-      type: String,
-      default: null
-    },
-    filename: {
-      type: String,
-      default: null
-    },
-    highlights: {
-      type: Array,
-      default: () => []
-    },
-    meta: {
-      type: String,
-      default: null
-      }
-  })
+defineProps({
+  code: { type: String, default: '' },
+  language: { type: String, default: null },
+  filename: { type: String, default: null },
+  highlights: { type: Array, default: () => [] },
+  meta: { type: String, default: null },
+})
 </script>
 
 <style scoped>
 .code-container {
+  margin: 0 0 28px;
   display: flex;
   flex-direction: column;
-  border: 1px solid #a4a6b1;
-  border-radius: 4px;
+  background: var(--ow-ink);
+  border-radius: 14px;
   overflow: hidden;
 }
 
 .filename {
-  padding: 0.5rem;
-  font-weight: 600;
-  background-color: #ddd;
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  color: #3f3f3f;
+  padding: 10px 20px;
+  border-bottom: 1px solid rgb(255 255 255 / 0.08);
+  font: 12px var(--ow-font-mono);
+  color: #A9B5AF;
 }
 
 :slotted(pre) {
-  margin-top: 0;
-  margin-bottom: 0;
+  margin: 0;
+  padding: 20px;
   display: flex;
-  flex: 1 1 0%;
   overflow-x: auto;
-  padding: 1rem;
-  line-height: 1.625;
+  background: transparent;
+  color: #E7ECE9;
+  font: 14px/1.7 var(--ow-font-mono);
   counter-reset: lines;
 }
 
@@ -65,6 +49,7 @@
   width: 100%;
   display: flex;
   flex-direction: column;
+  font: inherit;
 }
 
 :slotted(pre code .line) {
@@ -75,20 +60,18 @@
 :slotted(pre code .line::before) {
   counter-increment: lines;
   content: counter(lines);
-  width: 1rem;
-  margin-right: 1.5rem;
+  width: 1.5rem;
+  margin-right: 1.25rem;
   display: inline-block;
-  text-align: left;
-  color: rgba(115, 138, 148, 0.4);
+  text-align: right;
+  color: rgb(231 236 233 / 0.3);
 }
 
 :slotted(pre code .highlight) {
-  background-color: #c9deca;
+  background: rgb(30 107 82 / 0.35);
   display: block;
-  margin-right: -1em;
-  margin-left: -1em;
-  padding-right: 1em;
-  padding-left: 0.75em;
-  border-left: 0.25em solid green;
+  margin: 0 -20px;
+  padding: 0 20px 0 17px;
+  border-left: 3px solid var(--ow-accent);
 }
 </style>

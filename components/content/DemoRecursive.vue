@@ -1,5 +1,5 @@
 <script setup>
-import TheTree from './TheTree.vue'
+import TreeNode from './TreeNode.vue'
 
 const tree = {
   value: 1,
@@ -25,5 +25,7 @@ const tree = {
 </script>
 
 <template>
-  <TheTree :node="tree" />
+  <ul>
+    <TreeNode :node="tree" />
+  </ul>
 </template>
