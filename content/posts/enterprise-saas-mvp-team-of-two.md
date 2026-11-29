@@ -1,8 +1,7 @@
 ---
 title: "Building an Enterprise SaaS MVP With a Team of Two"
-description: "The architecture calls that let two engineers ship a multi-tenant, enterprise-ready SaaS platform in fourteen months, and why each one was right for the product."
+description: "The architecture calls that let two engineers ship a multi-tenant, enterprise-ready SaaS platform in thirteen months, and why each one was right for the product."
 publishDate: 2025-02-18
-draft: true
 tags: ["Architecture", "SaaS", "B2B", "Backend", "Staff Engineering"]
 ---
 
@@ -12,7 +11,7 @@ EDITOR NOTES (remove before publishing)
 - TODO: The rewrite post has a "What I'd Do Differently" section. Worth adding one here if anything comes to mind.
 -->
 
-In March 2023, two of us started CtrlHQ from an empty repository. I was the lead engineer, owning the architecture, backend and infrastructure, and I worked with one front-end engineer. Fourteen months later, it was a multi-tenant SaaS platform that enterprise customers used to configure, monitor and remotely deploy the control systems in their meeting rooms and buildings.
+In March 2023, two of us started CtrlHQ from an empty repository. I was the lead engineer, owning the architecture, backend and infrastructure, and I worked with one front-end engineer. Thirteen months later, it was a multi-tenant SaaS platform that enterprise customers used to configure, monitor and remotely deploy the control systems in their meeting rooms and buildings.
 
 Enterprise B2B changes what "minimum" means in an MVP. The buyer has an IT department, a security review, staff who each need different access, and hardware behind a firewall nobody is going to open for a startup. You can't skip tenancy, permissions, audit logs or a safe way to reach on-site equipment. They're the price of entry.
 
@@ -167,7 +166,7 @@ This is where the platform's value clicked for buyers. Live room data is interes
 
 ## Decisions That Compound
 
-In fourteen months, two engineers shipped:
+In thirteen months, two engineers shipped:
 
 - Multi-tenant SaaS with enterprise-grade auth.
 - A complete audit trail.
