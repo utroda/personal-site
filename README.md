@@ -11,6 +11,8 @@ npm install
 npm run dev        # http://localhost:3000
 npm run generate   # static build in .output/public
 npm run preview    # serve the build locally
+npm test           # run the unit tests once
+npm run test:watch # rerun them as files change
 ```
 
 ## Writing
