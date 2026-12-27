@@ -1,10 +1,11 @@
 import { config, enableAutoUnmount } from '@vue/test-utils'
 import { afterEach, vi } from 'vitest'
-import { h, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import { computed, h, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import MermaidDiagram from '~/components/MermaidDiagram.vue'
 import SiteFooter from '~/components/SiteFooter.vue'
 import SiteHeader from '~/components/SiteHeader.vue'
 import ThemeToggle from '~/components/ThemeToggle.vue'
+import FluidCanvas from '~/components/content/FluidCanvas.vue'
 import { useTheme } from '~/composables/useTheme'
 
 // Nuxt adds these imports at build time. Here they're globals: the real ones
@@ -12,6 +13,7 @@ import { useTheme } from '~/composables/useTheme'
 const states = new Map()
 
 Object.assign(globalThis, {
+  computed,
   onBeforeUnmount,
   onMounted,
   ref,
@@ -26,6 +28,7 @@ Object.assign(globalThis, {
 })
 
 config.global.components = {
+  FluidCanvas,
   MermaidDiagram,
   SiteFooter,
   SiteHeader,

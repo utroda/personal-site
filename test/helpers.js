@@ -1,5 +1,4 @@
 import { vi } from 'vitest'
-import { DARK_QUERY } from '~/lib/theme'
 
 // Browsers throw on any access to localStorage when the visitor blocks it.
 export const blockStorage = () => {
@@ -8,14 +7,16 @@ export const blockStorage = () => {
   })
 }
 
-// Stand in for the system's color scheme, with a switch to change it.
-export const mockSystemTheme = (initial) => {
+// Stand in for the system's color scheme, with a switch to change it, and for
+// its reduced-motion setting.
+export const mockSystemTheme = (initial, { reduceMotion = false } = {}) => {
   let system = initial
   const listeners = new Set()
 
   vi.stubGlobal('matchMedia', (query) => ({
     get matches() {
-      return query === DARK_QUERY && system === 'dark'
+      if (query === '(prefers-reduced-motion: reduce)') return reduceMotion
+      return query === '(prefers-color-scheme: dark)' && system === 'dark'
     },
     addEventListener: (type, listener) => type === 'change' && listeners.add(listener),
     removeEventListener: (type, listener) => type === 'change' && listeners.delete(listener),
