@@ -176,8 +176,8 @@ button:disabled { opacity: 0.45; cursor: default; }
 }
 .log.regular { border-left-color: var(--ow-sunset); background: var(--ow-sunset-soft); }
 .log.async { border-left-color: var(--ow-accent); background: var(--ow-accent-soft); }
-.log.defer { border-left-color: #3E6A8A; background: #E7EEF3; }
-.log.component { border-left-color: #8A6A1E; background: #F5EFE0; }
+.log.defer { border-left-color: var(--ow-lake); background: var(--ow-lake-soft); }
+.log.component { border-left-color: var(--ow-sand); background: var(--ow-sand-soft); }
 
 .timestamp { flex: none; color: var(--ow-muted); }
 </style>

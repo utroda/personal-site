@@ -1,11 +1,9 @@
 <script setup>
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { createFluid } from '~/lib/stableFluids'
+import { readRgb } from '~/lib/theme'
 
 const props = defineProps({
-  accent: { type: String, default: '#1E6B52' },   // random-walk ink
-  stir: { type: String, default: '#C2531F' },     // pointer ink
-  ground: { type: String, default: '#F5F6F3' },
   gridWidth: { type: Number, default: 128 },
   gridHeight: { type: Number, default: 40 },
 })
@@ -14,17 +12,21 @@ const WALKER_SPEED = 0.45   // grid cells per step
 const WALKER_FORCE = 40     // velocity added along the walker's heading
 const POINTER_FORCE = 50    // velocity added per grid cell of pointer movement
 const SETTLE_STEPS = 300    // steps to run before the reduced-motion still frame
+const GLOW_CORE = 45        // extra light where glowing ink is densest, 0..255
 
+const { theme } = useTheme()
 const canvas = ref(null)
 let frameId = 0
 let observer = null
 let isOnScreen = true
 let pointer = null
 
-const hexToRgb = (hex) => {
-  const digits = hex.replace('#', '')
-  return [0, 2, 4].map((start) => parseInt(digits.slice(start, start + 2), 16))
-}
+const readPalette = () => ({
+  ground: readRgb('--ow-ground'),
+  walker: readRgb('--ow-fluid-walker'),
+  pointer: readRgb('--ow-fluid-pointer'),
+  isGlowing: theme.value === 'dark',
+})
 
 function onPointerMove(event) {
   const rect = event.currentTarget.getBoundingClientRect()
@@ -53,9 +55,7 @@ onMounted(() => {
   gridCanvas.height = height
   const gridContext = gridCanvas.getContext('2d')
   const image = gridContext.createImageData(width, height)
-  const groundRgb = hexToRgb(props.ground)
-  const walkerRgb = hexToRgb(props.accent)
-  const pointerRgb = hexToRgb(props.stir)
+  let palette = readPalette()
 
   // A random walker seeds the ink so it moves without interaction.
   const walker = { x: 8, y: height / 2, heading: 0 }
@@ -81,15 +81,20 @@ onMounted(() => {
 
   function render() {
     const pixels = image.data
+    const { ground, walker: walkerRgb, pointer: pointerRgb, isGlowing } = palette
     for (let y = 0; y < height; y++) {
       for (let x = 0; x < width; x++) {
         const walkerInk = fluid.sample('walker', x, y)
         const pointerInk = fluid.sample('pointer', x, y)
-        const bare = Math.max(0, 1 - walkerInk - pointerInk)
+        // On paper, ink covers the ground. In the dark it adds light on top of
+        // it, with a paler core where it's dense, so it looks lit from within.
+        // The pixel array clamps anything over 255.
+        const bare = isGlowing ? 1 : Math.max(0, 1 - walkerInk - pointerInk)
+        const core = isGlowing ? GLOW_CORE * Math.min(1, walkerInk + pointerInk) ** 4 : 0
         const offset = (x + width * y) * 4
         for (let channel = 0; channel < 3; channel++) {
           pixels[offset + channel] =
-            groundRgb[channel] * bare + walkerRgb[channel] * walkerInk + pointerRgb[channel] * pointerInk
+            ground[channel] * bare + walkerRgb[channel] * walkerInk + pointerRgb[channel] * pointerInk + core
         }
         pixels[offset + 3] = 255
       }
@@ -99,6 +104,12 @@ onMounted(() => {
     context.imageSmoothingQuality = 'high'
     context.drawImage(gridCanvas, 0, 0, canvas.value.width, canvas.value.height)
   }
+
+  // Recolor the ink that's already there, even when no frames are running.
+  watch(theme, () => {
+    palette = readPalette()
+    render()
+  })
 
   // Reduced motion: settle the sim offscreen and show one still frame.
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {

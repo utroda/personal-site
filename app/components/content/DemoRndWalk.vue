@@ -1,10 +1,11 @@
 <script setup>
 import { useRafFn, noop } from '@vueuse/core'
+import { readRgb } from '~/lib/theme'
 
 const SIZE = 400              // canvas size in CSS and canvas pixels
 const PIXELS_PER_FRAME = 10
-const INK = [30, 107, 82]     // --ow-accent
 
+const { theme } = useTheme()
 const canvasEl = ref(null)
 const isRunning = ref(false)
 const func = {
@@ -21,6 +22,16 @@ onMounted(() => {
   const cx = SIZE / 2
   const cy = SIZE / 2
   const imgData = ctx.createImageData(SIZE, SIZE)
+  let ink = readRgb('--ow-accent')
+
+  // Recolor the trail so far, so it stays visible on the new background.
+  watch(theme, () => {
+    ink = readRgb('--ow-accent')
+    for (let i = 0; i < imgData.data.length; i += 4) {
+      if (imgData.data[i + 3]) imgData.data.set(ink, i)
+    }
+    ctx.putImageData(imgData, 0, 0)
+  })
 
   const draw = (_x, _y) => {
     let x = _x % SIZE
@@ -30,9 +41,9 @@ onMounted(() => {
 
     // RGBA, 4 bytes per pixel
     const pixelIndex = (y * SIZE + x) * 4
-    imgData.data[pixelIndex] = INK[0]
-    imgData.data[pixelIndex + 1] = INK[1]
-    imgData.data[pixelIndex + 2] = INK[2]
+    imgData.data[pixelIndex] = ink[0]
+    imgData.data[pixelIndex + 1] = ink[1]
+    imgData.data[pixelIndex + 2] = ink[2]
     imgData.data[pixelIndex + 3] = 255
   }
 

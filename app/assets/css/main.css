@@ -3,15 +3,36 @@
    Self-hosted by @nuxt/fonts (see nuxt.config.ts). */
 
 :root {
+  color-scheme: light;
+
   --ow-ground: #F5F6F3;   /* page background */
   --ow-surface: #FFFFFF;  /* cards, demo frames */
-  --ow-ink: #16211D;      /* body text, code block background */
+  --ow-ink: #16211D;      /* body text */
   --ow-muted: #55625C;    /* secondary text, ~6:1 on ground */
   --ow-line: #DDE2DE;     /* hairlines, borders */
+  --ow-line-strong: #B8C3BD; /* diagram node borders */
   --ow-accent: #1E6B52;   /* pine: links, primary accent */
   --ow-accent-soft: #E6EEE9;
   --ow-sunset: #C2531F;   /* use sparingly */
   --ow-sunset-soft: #FBEDE5;
+  --ow-lake: #3E6A8A;     /* demo log categories */
+  --ow-lake-soft: #E7EEF3;
+  --ow-sand: #8A6A1E;
+  --ow-sand-soft: #F5EFE0;
+
+  /* Ink simulation (FluidCanvas), drawn on --ow-ground. */
+  --ow-fluid-walker: #1E6B52;
+  --ow-fluid-pointer: #C2531F;
+
+  /* Code blocks are dark in both themes. Syntax colors are in nuxt.config.ts
+     and need 4.5:1 on both the ground and the highlighted line. */
+  --ow-code-ground: #16211D;
+  --ow-code-text: #E7ECE9;
+  --ow-code-muted: #A9B5AF;  /* file names */
+  --ow-code-number: #8E9C95; /* line numbers */
+  --ow-code-line: #29332F;
+  --ow-code-highlight: #172E26;
+  --ow-code-highlight-edge: #4DB38C;
 
   --ow-font-body: Inter, system-ui, sans-serif;
   --ow-font-display: 'Space Grotesk', Inter, sans-serif;
@@ -19,6 +40,30 @@
 
   --ow-column: 680px;     /* page measure, shared by every page */
   --ow-radius: 12px;
+}
+
+/* data-theme is set before first paint by the script in lib/theme.js, from the
+   saved choice or the system setting. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --ow-ground: #0E1512;
+  --ow-surface: #17211D;
+  --ow-ink: #E4EAE6;
+  --ow-muted: #9DAAA4;    /* ~7.7:1 on ground */
+  --ow-line: #2A3631;
+  --ow-line-strong: #4A5A53;
+  --ow-accent: #6FCBA6;
+  --ow-accent-soft: #1A2F27;
+  --ow-sunset: #F0915E;
+  --ow-sunset-soft: #33211A;
+  --ow-lake: #8DB8D6;
+  --ow-lake-soft: #1A2A35;
+  --ow-sand: #D6B663;
+  --ow-sand-soft: #2E2818;
+
+  --ow-fluid-walker: #2FD69A;
+  --ow-fluid-pointer: #FF8A4C;
 }
 
 /* Reset */

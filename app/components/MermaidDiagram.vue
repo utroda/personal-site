@@ -18,16 +18,24 @@ const svg = ref('')
 const error = ref(false)
 const id = `mermaid-${useId().replace(/[^\w-]/g, '')}`
 
+const { theme } = useTheme()
+
 const token = (styles, name) => styles.getPropertyValue(name).trim()
 
-onMounted(async () => {
+let latestRun = 0
+
+async function draw() {
+  // Only the newest run may finish: the theme can change mid-render.
+  const run = ++latestRun
   try {
     const { default: mermaid } = await import('mermaid')
-    const styles = getComputedStyle(document.documentElement)
-    const t = (name) => token(styles, name)
 
     // Mermaid measures labels as it lays out, so wait for Inter to load.
     await document.fonts.ready
+    if (run !== latestRun) return
+
+    const styles = getComputedStyle(document.documentElement)
+    const t = (name) => token(styles, name)
 
     mermaid.initialize({
       startOnLoad: false,
@@ -43,17 +51,18 @@ onMounted(async () => {
         subGraphTitleMargin: { top: 4, bottom: 4 },
       },
       themeVariables: {
+        darkMode: theme.value === 'dark',
         fontFamily: t('--ow-font-body'),
         fontSize: '13px',
         background: t('--ow-surface'),
         textColor: t('--ow-ink'),
 
-        // Nodes: white cards with a hairline, like the demo frames.
+        // Nodes: surface cards with a hairline, like the demo frames.
         primaryColor: t('--ow-surface'),
         primaryTextColor: t('--ow-ink'),
-        primaryBorderColor: '#B8C3BD',
+        primaryBorderColor: t('--ow-line-strong'),
         mainBkg: t('--ow-surface'),
-        nodeBorder: '#B8C3BD',
+        nodeBorder: t('--ow-line-strong'),
 
         // Subgraphs: soft pine panels.
         clusterBkg: t('--ow-accent-soft'),
@@ -69,12 +78,19 @@ onMounted(async () => {
       },
     })
 
-    const result = await mermaid.render(id, props.code)
-    svg.value = result.svg
+    // A new id each time: Mermaid removes any element that already has it,
+    // which would blank the diagram on screen while the next one renders.
+    const result = await mermaid.render(`${id}-${run}`, props.code)
+    if (run === latestRun) svg.value = result.svg
   } catch (err) {
     console.error('[mermaid]', err)
     error.value = true
   }
+}
+
+onMounted(() => {
+  draw()
+  watch(theme, draw)
 })
 </script>
 
