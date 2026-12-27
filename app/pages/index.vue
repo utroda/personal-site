@@ -56,9 +56,13 @@ useSeoMeta({
           change as teams and products grow.
         </h1>
         <p class="lede">
-          Lead front-end engineer at Wild Alaskan Company. I write about Vue
-          architecture, performance and the trade-offs behind the decisions.
+          Hey! I'm Jared, lead front-end engineer at Wild Alaskan Company. I
+          started out as a designer and have been building for the web since
+          2008, including work on apps used by companies like Nike and Netflix.
+          I live in Ellensburg, Washington, and write about Vue architecture,
+          performance and the trade-offs behind the decisions.
         </p>
+        <NuxtLink to="/about" class="all">More about me →</NuxtLink>
       </section>
 
       <!-- SSR-safe: all canvas work happens in onMounted. -->
