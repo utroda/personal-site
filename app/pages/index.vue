@@ -64,6 +64,16 @@ useSeoMeta({
       <!-- SSR-safe: all canvas work happens in onMounted. -->
       <FluidCanvas />
 
+      <section class="about" aria-labelledby="about-heading">
+        <h2 id="about-heading">About me</h2>
+        <p>
+          Hey! I'm Jared. I started out as a designer and have been building for
+          the web since 2008, including work on apps used by companies like Nike
+          and Netflix. I live in Ellensburg, Washington.
+        </p>
+        <NuxtLink to="/about" class="all">More about me →</NuxtLink>
+      </section>
+
       <section class="writing" aria-labelledby="writing-heading">
         <h2 id="writing-heading">Writing</h2>
         <ul>
@@ -103,8 +113,14 @@ h1 {
   color: var(--ow-muted);
 }
 
+.about,
 .writing {
   padding-top: 80px;
+}
+.about p {
+  margin: 18px 0 0;
+  max-width: 560px;
+  font-size: 17px;
 }
 h2 {
   margin: 0 0 8px;
